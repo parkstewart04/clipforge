@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ClipForge — YouTube to Shorts</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f10;
+    --bg2: #1a1a1d;
+    --bg3: #242428;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --muted: #888;
+    --purple: #7c6ff7;
+    --purple-light: #a99cf9;
+    --purple-bg: rgba(124,111,247,0.12);
+    --green: #4ade80;
+    --green-bg: rgba(74,222,128,0.1);
+    --red: #f87171;
+    --red-bg: rgba(248,113,113,0.1);
+    --yellow: #fbbf24;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Layout ── */
+  .app { display: flex; flex: 1; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+  }
+
+  .main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── Sidebar ── */
+  .logo {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 30px; height: 30px;
+    background: var(--purple);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .logo-text { font-size: 16px; font-weight: 600; }
+  .logo-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+  nav { padding: 10px 8px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 2px;
+    transition: all 0.15s;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--purple-bg); color: var(--purple-light); }
+  .nav-item .icon { font-size: 16px; width: 18px; text-align: center; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--purple);
+    color: white;
+    font-size: 10px;
+    border-radius: 10px;
+    padding: 1px 7px;
+    font-weight: 600;
+  }
+
+  .sidebar-footer {
+    padding: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── Topbar ── */
+  .topbar {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg2);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar h1 { font-size: 16px; font-weight: 600; }
+  .topbar-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text);
+    transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: #2e2e35; border-color: var(--border2); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--purple);
+    border-color: var(--purple);
+    color: white;
+    font-weight: 500;
+  }
+  .btn-primary:hover { background: #6c5ff5; border-color: #6c5ff5; }
+  .btn-danger { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+
+  /* ── Content ── */
+  .content { padding: 28px; flex: 1; max-width: 860px; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 14px;
+  }
+
+  /* ── Inputs ── */
+  .input-row { display: flex; gap: 10px; align-items: center; }
+  input[type=text], input[type=number], select, textarea {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+  }
+  input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+    border-color: var(--purple);
+  }
+  input[type=text] { width: 100%; }
+  select { cursor: pointer; }
+  textarea { width: 100%; resize: vertical; min-height: 80px; }
+
+  /* ── Video preview ── */
+  .video-box {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #000;
+    border-radius: 10px;
+    margin: 14px 0;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .video-box video { width: 100%; height: 100%; object-fit: contain; }
+  .video-placeholder {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--muted);
+  }
+  .video-placeholder .big-icon { font-size: 48px; }
+
+  /* ── Upload drop zone ── */
+  .dropzone {
+    border: 2px dashed var(--border2);
+    border-radius: 12px;
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--muted);
+  }
+  .dropzone:hover, .dropzone.drag-over {
+    border-color: var(--purple);
+    background: var(--purple-bg);
+    color: var(--text);
+  }
+  .dropzone .big-icon { font-size: 36px; margin-bottom: 10px; }
+  .dropzone p { font-size: 13px; }
+  .dropzone small { font-size: 11px; color: var(--muted); margin-top: 6px; display: block; }
+
+  /* ── Timeline ── */
+  .timeline-track {
+    height: 48px;
+    background: var(--bg3);
+    border-radius: 8px;
+    position: relative;
+    margin: 14px 0;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .timeline-selected {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: var(--purple-bg);
+    border-left: 3px solid var(--purple);
+    border-right: 3px solid var(--purple);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    color: var(--purple-light);
+    font-weight: 500;
+    pointer-events: none;
+  }
+  .ts-row {
+    display: flex; align-items: center; gap: 10px; margin-top: 4px;
+  }
+  .ts-input {
+    width: 90px;
+    text-align: center;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 10px;
+  }
+  .ts-input:focus { border-color: var(--purple); outline: none; }
+  .ts-sep { color: var(--muted); }
+  .ts-duration {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--bg3);
+    padding: 5px 10px;
+    border-radius: 6px;
+  }
+
+  /* ── Format options ── */
+  .format-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .format-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .format-card:hover { border-color: var(--border2); }
+  .format-card.active { border-color: var(--purple); background: var(--purple-bg); }
+  .format-preview {
+    width: 36px; height: 64px;
+    background: var(--bg2);
+    border-radius: 4px;
+    margin: 0 auto 10px;
+    border: 2px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--muted);
+  }
+  .format-card.active .format-preview { border-color: var(--purple); }
+  .format-preview.landscape { width: 64px; height: 36px; }
+  .format-preview.square { width: 48px; height: 48px; }
+  .format-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .format-card p { font-size: 11px; color: var(--muted); }
+
+  /* ── Caption styles ── */
+  .cap-preview {
+    background: #000;
+    border-radius: 10px;
+    padding: 28px 20px;
+    text-align: center;
+    margin: 14px 0;
+    min-height: 90px;
+    display: flex; align-items: flex-end; justify-content: center;
+    border: 1px solid var(--border);
+  }
+  .cap-text-sub {
+    font-size: 15px; font-weight: 500;
+    background: rgba(0,0,0,0.7);
+    padding: 6px 16px;
+    border-radius: 4px;
+    color: white;
+    border-bottom: 3px solid var(--purple);
+  }
+  .cap-text-highlight {
+    font-size: 17px; font-weight: 700;
+    color: #fbbf24;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+  }
+  .cap-text-bold {
+    font-size: 22px; font-weight: 900;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 12px rgba(0,0,0,1);
+    text-align: center;
+    width: 100%;
+  }
+  .cap-style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .cap-style-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cap-style-card:hover { border-color: var(--border2); }
+  .cap-style-card.active { border-color: var(--purple); background: var(--purple-bg); }
+  .cap-style-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .cap-style-card p { font-size: 11px; color: var(--muted); }
+
+  /* ── Toggle ── */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+  }
+  .toggle-row + .toggle-row { border-top: 1px solid var(--border); }
+  .toggle-label { font-size: 13px; }
+  .toggle-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .toggle {
+    width: 38px; height: 22px;
+    background: var(--bg3);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--purple); border-color: var(--purple); }
+  .toggle-thumb {
+    width: 16px; height: 16px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px; left: 2px;
+    transition: left 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .toggle.on .toggle-thumb { left: 18px; }
+
+  /* ── Progress ── */
+  .progress-bar {
+    height: 6px;
+    background: var(--bg3);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--purple);
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+  .progress-msg { font-size: 12px; color: var(--muted); }
+
+  /* ── Status badges ── */
+  .badge {
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    display: inline-block;
+  }
+  .badge-done { background: var(--green-bg); color: var(--green); }
+  .badge-processing { background: var(--purple-bg); color: var(--purple-light); }
+  .badge-queued { background: var(--bg3); color: var(--muted); }
+  .badge-error { background: var(--red-bg); color: var(--red); }
+
+  /* ── Queue list ── */
+  .queue-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 10px;
+  }
+  .q-thumb {
+    width: 64px; height: 36px;
+    background: #000;
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 20px;
+  }
+  .q-info { flex: 1; min-width: 0; }
+  .q-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .q-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+  /* ── Stats ── */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .stat-val { font-size: 26px; font-weight: 700; }
+
+  /* ── Alert ── */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .alert-success { background: var(--green-bg); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+  .alert-error { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+  .alert-info { background: var(--purple-bg); color: var(--purple-light); border: 1px solid rgba(124,111,247,0.2); }
+
+  /* ── Divider ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+  .row-between { display: flex; align-items: center; justify-content: space-between; }
+  .gap-8 { display: flex; gap: 8px; align-items: center; }
+
+  /* ── Spinner ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">✂️</div>
+      <div>
+        <div class="logo-text">ClipForge</div>
+        <div class="logo-sub">YouTube → Shorts</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-item active" onclick="goto('import')" id="nav-import">
+        <span class="icon">🔗</span> Import
+      </button>
+      <button class="nav-item" onclick="goto('editor')" id="nav-editor">
+        <span class="icon">✂️</span> Clip Editor
+      </button>
+      <button class="nav-item" onclick="goto('captions')" id="nav-captions">
+        <span class="icon">💬</span> Captions
+      </button>
+      <button class="nav-item" onclick="goto('export')" id="nav-export">
+        <span class="icon">🎬</span> Build & Export
+      </button>
+      <button class="nav-item" onclick="goto('queue')" id="nav-queue">
+        <span class="icon">📋</span> My Clips
+        <span class="nav-badge" id="queue-badge" style="display:none">0</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      Free & open source<br/>Powered by FFmpeg + Whisper
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="page-title">Import Video</h1>
+        <div class="topbar-sub" id="page-sub">Paste a YouTube link or upload a video file</div>
+      </div>
+      <div class="gap-8">
+        <button class="btn" onclick="gotoPrev()">← Back</button>
+        <button class="btn btn-primary" onclick="gotoNext()" id="next-btn">Next →</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── SCREEN: Import ── -->
+      <div class="screen active" id="screen-import">
+
+        <div class="card">
+          <div class="card-title">Paste a YouTube link</div>
+          <div class="input-row">
+            <input type="text" id="yt-url" placeholder="https://youtube.com/watch?v=..." />
+            <button class="btn btn-primary" onclick="downloadVideo()" id="dl-btn">⬇ Load Video</button>
+          </div>
+          <div id="dl-status" style="margin-top:12px; display:none;"></div>
+        </div>
+
+        <div style="text-align:center; color:var(--muted); font-size:13px; margin: -8px 0 18px;">— or —</div>
+
+        <div class="card">
+          <div class="card-title">Upload your own video</div>
+          <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+            <div class="big-icon">📁</div>
+            <p>Click to browse, or drag & drop a video here</p>
+            <small>MP4, MOV, AVI · Max ~500MB on free Replit</small>
+          </div>
+          <input type="file" id="file-input" accept="video/*" style="display:none" onchange="uploadFile(this)" />
+        </div>
+
+        <div id="video-ready" style="display:none;">
+          <div class="alert alert-success">
+            ✅ <span id="video-ready-msg">Video loaded! Click <strong>Next →</strong> to trim your clip.</span>
+          </div>
+          <div class="video-box" id="video-preview-box">
+            <div class="video-placeholder">
+              <div class="big-icon">🎬</div>
+              <span style="font-size:13px;">Video loaded (preview available after processing)</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── SCREEN: Clip Editor ── -->
+      <div class="screen" id="screen-editor">
+
+        <div class="card">
+          <div class="card-title">Set your clip start & end time</div>
+          <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+            Type the start and end timestamps for your clip. Use HH:MM:SS format.
+          </p>
+          <div class="timeline-track" id="timeline" onclick="handleTimelineClick(event)">
+            <div class="timeline-selected" id="tl-selected" style="left:0%; width:30%;">
+              <span id="tl-label">Clip</span>
+            </div>
+          </div>
+          <div class="ts-row">
+            <span style="font-size:12px; color:var(--muted);">Start</span>
+            <input class="ts-input" id="ts-start" value="00:00:00" oninput="updateTimeline()" />
+            <span class="ts-sep">→</span>
+            <input class="ts-input" id="ts-end" value="00:01:00" oninput="updateTimeline()" />
+            <span style="font-size:12px; color:var(--muted);">End</span>
+            <div class="ts-duration" id="ts-duration">Duration: 1:00</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Output format</div>
+          <div class="format-grid">
+            <div class="format-card active" onclick="selectFormat('vertical', this)">
+              <div class="format-preview">9:16</div>
+              <h3>Vertical</h3>
+              <p>TikTok, Shorts, Reels</p>
+            </div>
+            <div class="format-card" onclick="selectFormat('landscape', this)">
+              <div class="format-preview landscape">16:9</div>
+              <h3>Landscape</h3>
+              <p>Standard YouTube</p>
+            </div>
+            <div class="format-card" onclick="selectFormat('square', this)">
+              <div class="format-preview square">1:1</div>
+              <h3>Square</h3>
+              <p>Instagram feed</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── SCREEN: Captions ── -->
+      <div class="screen" id="screen-captions">
+
+        <div class="card">
+          <div class="card-title">Caption style</div>
+          <div class="cap-preview" id="cap-preview">
+            <div class="cap-text-sub" id="cap-demo">This is how your captions will look</div>
+          </div>
+          <div class="cap-style-grid">
+            <div class="cap-style-card active" onclick="selectCapStyle('subtitles', this)">
+              <h3>📝 Subtitles</h3>
+              <p>Classic bottom captions, easy to read</p>
+            </div>
+            <div class="cap-style-card" onclick="selectCapStyle('highlight', this)">
+              <h3>✨ Highlight</h3>
+              <p>Viral word-pop style, yellow text</p>
+            </div>
+            <div class="cap-style-card" onclick="selectCapStyle('bold', this)">
+              <h3>💥 Big & Bold</h3>
+              <p>Huge centered text, high impact</p>
+            </div>
+            <div class="cap-style-card" onclick="selectCapStyle('none', this)">
+              <h3>🚫 No captions</h3>
+              <p>Skip captions entirely</p>
+            </div>
+          </div>
+          <div class="alert alert-info" style="margin-top:14px;">
+            ⚡ Captions are auto-generated from your video's audio using Whisper AI — completely free, no API key needed.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── SCREEN: Build & Export ── -->
+      <div class="screen" id="screen-export">
+
+        <div class="card" id="build-summary">
+          <div class="card-title">Clip summary</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:13px;">
+            <div><span style="color:var(--muted);">Source:</span> <span id="sum-source">—</span></div>
+            <div><span style="color:var(--muted);">Duration:</span> <span id="sum-duration">—</span></div>
+            <div><span style="color:var(--muted);">Format:</span> <span id="sum-format">—</span></div>
+            <div><span style="color:var(--muted);">Captions:</span> <span id="sum-captions">—</span></div>
+          </div>
+        </div>
+
+        <div id="export-idle">
+          <button class="btn btn-primary" style="width:100%; justify-content:center; font-size:14px; padding:13px;" onclick="buildClip()">
+            🎬 Build My Clip
+          </button>
+        </div>
+
+        <div id="export-progress" style="display:none;">
+          <div class="card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span class="progress-msg" id="build-msg">Starting...</span>
+              <span style="font-size:12px; color:var(--purple-light);" id="build-pct">0%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="build-bar" style="width:0%;"></div></div>
+          </div>
+        </div>
+
+        <div id="export-done" style="display:none;">
+          <div class="alert alert-success" style="font-size:14px;">
+            🎉 Your clip is ready to download!
+          </div>
+          <div style="display:flex; gap:10px; margin-top:4px;">
+            <a id="download-link" class="btn btn-primary" style="flex:1; justify-content:center; font-size:14px; padding:12px; text-decoration:none;">
+              ⬇️ Download MP4
+            </a>
+            <button class="btn" onclick="buildAnother()" style="flex:1; justify-content:center;">
+              ✂️ Make another clip
+            </button>
+          </div>
+        </div>
+
+        <div id="export-error" style="display:none;">
+          <div class="alert alert-error" id="export-error-msg">Something went wrong.</div>
+          <button class="btn" onclick="retryBuild()">Try again</button>
+        </div>
+
+      </div>
+
+      <!-- ── SCREEN: Queue ── -->
+      <div class="screen" id="screen-queue">
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Total clips built</div>
+            <div class="stat-val" id="stat-total">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Ready to download</div>
+            <div class="stat-val" id="stat-ready">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">In progress</div>
+            <div class="stat-val" id="stat-wip">0</div>
+          </div>
+        </div>
+
+        <div class="row-between" style="margin-bottom:14px;">
+          <div class="card-title" style="margin:0;">Recent clips</div>
+          <button class="btn" onclick="clearQueue()" style="font-size:12px; padding:5px 12px;">Clear all</button>
+        </div>
+
+        <div id="queue-list">
+          <div style="text-align:center; padding:40px; color:var(--muted); font-size:13px;">
+            No clips yet — go to Import to get started
+          </div>
+        </div>
+
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+const state = {
+  sourceFile: null,
+  videoDuration: 0,
+  format: 'vertical',
+  capStyle: 'subtitles',
+  buildJobId: null,
+  clips: JSON.parse(localStorage.getItem('clips') || '[]')
+};
+
+const SCREENS = ['import','editor','captions','export','queue'];
+const TITLES = ['Import Video','Clip Editor','Captions','Build & Export','My Clips'];
+const SUBS = [
+  'Paste a YouTube link or upload a video file',
+  'Set your clip start and end timestamps',
+  'Choose caption style (auto-generated for free)',
+  'Build your clip and download it',
+  'All your built clips'
+];
+let currentScreen = 0;
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function goto(name) {
+  const idx = SCREENS.indexOf(name);
+  if (idx < 0) return;
+  currentScreen = idx;
+  SCREENS.forEach(s => {
+    document.getElementById('screen-'+s).classList.toggle('active', s === name);
+    document.getElementById('nav-'+s).classList.toggle('active', s === name);
+  });
+  document.getElementById('page-title').textContent = TITLES[idx];
+  document.getElementById('page-sub').textContent = SUBS[idx];
+  document.getElementById('next-btn').textContent = idx >= SCREENS.length - 2 ? '📋 View Clips' : 'Next →';
+  if (name === 'export') updateSummary();
+  if (name === 'queue') renderQueue();
+}
+function gotoNext() {
+  if (currentScreen < SCREENS.length - 1) goto(SCREENS[currentScreen + 1]);
+}
+function gotoPrev() {
+  if (currentScreen > 0) goto(SCREENS[currentScreen - 1]);
+}
+
+// ── Download YouTube ──────────────────────────────────────────────────────────
+async function downloadVideo() {
+  const url = document.getElementById('yt-url').value.trim();
+  if (!url) { alert('Please paste a YouTube URL first'); return; }
+
+  const btn = document.getElementById('dl-btn');
+  const status = document.getElementById('dl-status');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Downloading...';
+  status.style.display = 'block';
+  status.innerHTML = '<div class="alert alert-info">⏳ Downloading video — this may take 1–3 minutes depending on length...</div>';
+
+  try {
+    const res = await fetch('/api/download', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({url})
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    pollJob(data.job_id, 'download');
+  } catch(e) {
+    status.innerHTML = `<div class="alert alert-error">❌ ${e.message}</div>`;
+    btn.disabled = false;
+    btn.innerHTML = '⬇ Load Video';
+  }
+}
+
+async function pollJob(jobId, type) {
+  const status = document.getElementById('dl-status');
+  const interval = setInterval(async () => {
+    try {
+      const res = await fetch('/api/status/' + jobId);
+      const data = await res.json();
+      if (data.status === 'done') {
+        clearInterval(interval);
+        state.sourceFile = data.file;
+        state.videoDuration = data.duration || 0;
+        showVideoReady('Video loaded! Duration: ' + formatTime(state.videoDuration));
+        status.innerHTML = '';
+        document.getElementById('dl-btn').disabled = false;
+        document.getElementById('dl-btn').innerHTML = '⬇ Load Video';
+        // Set default end time to min(60s, duration)
+        const endSec = Math.min(60, state.videoDuration);
+        document.getElementById('ts-end').value = secToTs(endSec);
+        updateTimeline();
+      } else if (data.status === 'error') {
+        clearInterval(interval);
+        status.innerHTML = `<div class="alert alert-error">❌ ${data.message}</div>`;
+        document.getElementById('dl-btn').disabled = false;
+        document.getElementById('dl-btn').innerHTML = '⬇ Load Video';
+      }
+    } catch(e) { /* keep polling */ }
+  }, 2000);
+}
+
+function showVideoReady(msg) {
+  document.getElementById('video-ready').style.display = 'block';
+  document.getElementById('video-ready-msg').innerHTML = msg + ' — Click <strong>Next →</strong> to set your clip.';
+}
+
+// ── Upload file ───────────────────────────────────────────────────────────────
+async function uploadFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const status = document.getElementById('dl-status');
+  status.style.display = 'block';
+  status.innerHTML = '<div class="alert alert-info">⏳ Uploading...</div>';
+
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const res = await fetch('/api/upload', { method: 'POST', body: form });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    state.sourceFile = data.file;
+    state.videoDuration = data.duration || 0;
+    showVideoReady('File uploaded! Duration: ' + formatTime(state.videoDuration));
+    status.innerHTML = '';
+    const endSec = Math.min(60, state.videoDuration);
+    document.getElementById('ts-end').value = secToTs(endSec);
+    updateTimeline();
+  } catch(e) {
+    status.innerHTML = `<div class="alert alert-error">❌ ${e.message}</div>`;
+  }
+}
+
+// Drag & drop
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) { const inp = document.getElementById('file-input'); inp.files = e.dataTransfer.files; uploadFile(inp); }
+});
+
+// ── Timeline ──────────────────────────────────────────────────────────────────
+function updateTimeline() {
+  const start = tsToSec(document.getElementById('ts-start').value);
+  const end = tsToSec(document.getElementById('ts-end').value);
+  const dur = state.videoDuration || 600;
+  const leftPct = Math.max(0, Math.min(100, (start / dur) * 100));
+  const widthPct = Math.max(1, Math.min(100 - leftPct, ((end - start) / dur) * 100));
+  document.getElementById('tl-selected').style.left = leftPct + '%';
+  document.getElementById('tl-selected').style.width = widthPct + '%';
+  const clipDur = Math.max(0, end - start);
+  document.getElementById('ts-duration').textContent = 'Duration: ' + formatTime(clipDur);
+  document.getElementById('tl-label').textContent = formatTime(clipDur);
+}
+
+function handleTimelineClick(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  const sec = pct * (state.videoDuration || 600);
+  document.getElementById('ts-start').value = secToTs(sec);
+  const endSec = Math.min(sec + 60, state.videoDuration || 600);
+  document.getElementById('ts-end').value = secToTs(endSec);
+  updateTimeline();
+}
+
+// ── Format select ─────────────────────────────────────────────────────────────
+function selectFormat(fmt, el) {
+  state.format = fmt;
+  document.querySelectorAll('.format-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Caption style ─────────────────────────────────────────────────────────────
+const capDemos = {
+  subtitles: '<div class="cap-text-sub">This is how your captions will look</div>',
+  highlight: '<div class="cap-text-highlight">THIS IS HOW YOUR CAPTIONS WILL LOOK</div>',
+  bold: '<div class="cap-text-bold">THIS IS HOW YOUR CAPTIONS WILL LOOK</div>',
+  none: '<div style="color:var(--muted); font-size:13px;">No captions will be added</div>'
+};
+function selectCapStyle(style, el) {
+  state.capStyle = style;
+  document.querySelectorAll('.cap-style-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('cap-preview').innerHTML = capDemos[style] || capDemos.subtitles;
+}
+
+// ── Summary ───────────────────────────────────────────────────────────────────
+function updateSummary() {
+  document.getElementById('sum-source').textContent = state.sourceFile || '—';
+  const start = document.getElementById('ts-start').value;
+  const end = document.getElementById('ts-end').value;
+  const clipDur = Math.max(0, tsToSec(end) - tsToSec(start));
+  document.getElementById('sum-duration').textContent = `${start} → ${end} (${formatTime(clipDur)})`;
+  document.getElementById('sum-format').textContent = state.format.charAt(0).toUpperCase() + state.format.slice(1);
+  document.getElementById('sum-captions').textContent = state.capStyle === 'none' ? 'None' : state.capStyle + ' (AI auto)';
+}
+
+// ── Build clip ────────────────────────────────────────────────────────────────
+async function buildClip() {
+  if (!state.sourceFile) { alert('No video loaded — go back to Import first'); return; }
+
+  document.getElementById('export-idle').style.display = 'none';
+  document.getElementById('export-progress').style.display = 'block';
+  document.getElementById('export-done').style.display = 'none';
+  document.getElementById('export-error').style.display = 'none';
+
+  try {
+    const res = await fetch('/api/build', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        file: state.sourceFile,
+        start: document.getElementById('ts-start').value,
+        end: document.getElementById('ts-end').value,
+        format: state.format,
+        captions: state.capStyle !== 'none',
+        cap_style: state.capStyle
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    state.buildJobId = data.job_id;
+    pollBuildJob(data.job_id);
+  } catch(e) {
+    showExportError(e.message);
+  }
+}
+
+function pollBuildJob(jobId) {
+  const bar = document.getElementById('build-bar');
+  const msg = document.getElementById('build-msg');
+  const pct = document.getElementById('build-pct');
+
+  const interval = setInterval(async () => {
+    try {
+      const res = await fetch('/api/status/' + jobId);
+      const data = await res.json();
+      const p = data.progress || 0;
+      bar.style.width = p + '%';
+      pct.textContent = p + '%';
+      msg.textContent = data.message || '...';
+
+      if (data.status === 'done') {
+        clearInterval(interval);
+        document.getElementById('export-progress').style.display = 'none';
+        document.getElementById('export-done').style.display = 'block';
+        document.getElementById('download-link').href = '/outputs/' + data.output;
+        document.getElementById('download-link').download = data.output;
+        saveClip(data.output, data.message);
+        updateQueueBadge();
+      } else if (data.status === 'error') {
+        clearInterval(interval);
+        showExportError(data.message);
+      }
+    } catch(e) { /* keep polling */ }
+  }, 1500);
+}
+
+function showExportError(msg) {
+  document.getElementById('export-progress').style.display = 'none';
+  document.getElementById('export-error').style.display = 'block';
+  document.getElementById('export-error-msg').textContent = '❌ ' + msg;
+}
+
+function retryBuild() {
+  document.getElementById('export-error').style.display = 'none';
+  document.getElementById('export-idle').style.display = 'block';
+}
+
+function buildAnother() {
+  document.getElementById('export-done').style.display = 'none';
+  document.getElementById('export-idle').style.display = 'block';
+  goto('import');
+}
+
+// ── Queue / clips ─────────────────────────────────────────────────────────────
+function saveClip(filename, msg) {
+  state.clips.unshift({
+    id: filename,
+    title: `Clip — ${document.getElementById('ts-start').value} to ${document.getElementById('ts-end').value}`,
+    format: state.format,
+    captions: state.capStyle,
+    file: filename,
+    date: new Date().toLocaleString()
+  });
+  localStorage.setItem('clips', JSON.stringify(state.clips));
+}
+
+function renderQueue() {
+  const list = document.getElementById('queue-list');
+  const done = state.clips.filter(c => c.file);
+  document.getElementById('stat-total').textContent = state.clips.length;
+  document.getElementById('stat-ready').textContent = done.length;
+  document.getElementById('stat-wip').textContent = '0';
+
+  if (state.clips.length === 0) {
+    list.innerHTML = '<div style="text-align:center; padding:40px; color:var(--muted); font-size:13px;">No clips yet — go to Import to get started</div>';
+    return;
+  }
+  list.innerHTML = state.clips.map((c, i) => `
+    <div class="queue-item">
+      <div class="q-thumb">🎬</div>
+      <div class="q-info">
+        <div class="q-title">${c.title}</div>
+        <div class="q-meta">${c.format} · ${c.captions} captions · ${c.date}</div>
+      </div>
+      <div class="q-actions">
+        <span class="badge badge-done">Done</span>
+        <a href="/outputs/${c.file}" download="${c.file}" class="btn" style="padding:6px 10px; font-size:12px;">⬇</a>
+        <button class="btn btn-danger" style="padding:6px 10px; font-size:12px;" onclick="removeClip(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function removeClip(i) {
+  state.clips.splice(i, 1);
+  localStorage.setItem('clips', JSON.stringify(state.clips));
+  renderQueue();
+  updateQueueBadge();
+}
+
+function clearQueue() {
+  if (confirm('Remove all clips from the list? (Files stay on server)')) {
+    state.clips = [];
+    localStorage.setItem('clips', '[]');
+    renderQueue();
+    updateQueueBadge();
+  }
+}
+
+function updateQueueBadge() {
+  const badge = document.getElementById('queue-badge');
+  if (state.clips.length > 0) {
+    badge.style.display = 'inline';
+    badge.textContent = state.clips.length;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function tsToSec(ts) {
+  const parts = ts.split(':').map(Number);
+  if (parts.length === 3) return parts[0]*3600 + parts[1]*60 + parts[2];
+  if (parts.length === 2) return parts[0]*60 + parts[1];
+  return parts[0] || 0;
+}
+function secToTs(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec/3600);
+  const m = Math.floor((sec%3600)/60);
+  const s = sec%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function formatTime(sec) {
+  sec = Math.floor(sec);
+  if (sec >= 3600) {
+    return `${Math.floor(sec/3600)}h ${Math.floor((sec%3600)/60)}m ${sec%60}s`;
+  }
+  return `${Math.floor(sec/60)}m ${sec%60}s`;
+}
+
+// Init
+updateQueueBadge();
+</script>
+</body>
+</html>
