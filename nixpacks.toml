@@ -1,0 +1,8 @@
+[phases.setup]
+nixPkgs = ["ffmpeg", "yt-dlp"]
+
+[phases.install]
+cmds = ["pip install flask flask-cors yt-dlp openai-whisper"]
+
+[start]
+cmd = "python app.py"
